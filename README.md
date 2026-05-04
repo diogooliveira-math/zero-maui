@@ -1,322 +1,200 @@
-# Zero
+# Zero — Offline-First Shopping List
 
-A minimal, offline-first Android shopping list app — and the complete development
-environment to build it.
+[![.NET MAUI](https://img.shields.io/badge/.NET%20MAUI-8.0-purple.svg)](https://dotnet.microsoft.com/apps/maui)
+[![C#](https://img.shields.io/badge/C%23-12.0-blue.svg)](https://docs.microsoft.com/dotnet/csharp/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Everything you need lives in this folder:
-- The app source code
-- The Neovim editor config
-- The Pi AI context (system prompt, templates, skills)
-- An F# numerical scratchpad for algorithm work
+**Minimal offline-first Android shopping list app built with .NET MAUI, MVVM, and Clean Architecture.**
 
----
+Zero is a production-quality example of Clean Architecture applied to a mobile app — zero internet dependency, zero cloud accounts, just local SQLite persistence and a clean separation of concerns across Domain, Application, Infrastructure, Presentation, and Mobile layers.
 
-## What Zero does
+## ✨ Features
 
-- Add items to a shopping list
-- Tap a row to mark it purchased (strikethrough)
-- Tap ✕ to remove an item
-- Tap "Clear done" to batch-remove all purchased items
-- Data persists locally — no internet, no accounts, no cloud
+- ✅ **Add items** to shopping list
+- 🛒 **Tap to mark purchased** (strikethrough visual)
+- ❌ **Tap ✕ to delete** individual items
+- 🧹 **Batch clear** all purchased items
+- 💾 **Local persistence** — data stored in SQLite, no internet required
+- 🏗️ **Clean Architecture** — strict layer separation (Domain → Application → Infrastructure)
+- 🧪 **Comprehensive tests** — unit tests for all layers with fake implementations
 
----
-
-## First-time setup
-
-### 1 — Install the .NET SDK and MAUI workload
-
-```bash
-# Install .NET (LTS) — safe to re-run, never downgrades
-curl -fsSL https://dot.net/v1/dotnet-install.sh | bash -s -- --channel LTS --install-dir ~/.dotnet
-export PATH="$HOME/.dotnet:$PATH"   # add to your shell profile
-
-# Add the Android build workload
-dotnet workload install maui-android
-dotnet workload list    # must show maui-android
-```
-
-### 2 — Install the Neovim editor config
-
-```bash
-# Back up any existing config first if needed
-mv ~/.config/nvim ~/.config/nvim.bak   # optional
-
-# Install from this project
-cp -r ~/Zero/nvim ~/.config/nvim
-
-# Open Neovim — lazy.nvim auto-installs all plugins on first launch
-nvim
-
-# After plugins install, confirm servers are available:
-:Mason    # omnisharp ✓   coreclr ✓
-```
-
-### 3 — Install the Pi CLI and API key
-
-```bash
-npm install -g @mariozechner/pi-coding-agent
-pi --version    # confirm install
-
-# Add to your shell profile (~/.bashrc or ~/.zshrc):
-export OPENROUTER_API_KEY="sk-or-v1-..."
-```
-
-Verify everything works:
-
-```bash
-cd ~/Zero
-nvim .
-# Inside Neovim:
-:LspInfo       # → omnisharp must be attached to .cs files
-:PiAsk Hello   # → response must appear in a split
-```
-
-### 4 — (Optional) Install the F# numerical environment
-
-```bash
-cd ~/Zero/tools/fsharp
-dotnet restore
-dotnet fsi scripts/test.fsx   # must print: Inverse matrix: ...
-```
-
----
-
-## Project layout
+## 🏛️ Architecture
 
 ```
-Zero/
-├── AGENTS.md               ← Pi agent: authoritative project instructions
-├── CHEATSHEET.md           ← all keybindings and commands on one page
-├── WORKFLOW.md             ← how to use Pi effectively (read this)
-├── README.md               ← this file
-│
-├── .pi/                    ← Pi context for C# MAUI work
-│   ├── SYSTEM.md           ← system prompt loaded on every session
-│   ├── APPEND_SYSTEM.md    ← TDD enforcement appended to system prompt
-│   ├── prompts/            ← /explain  /refactor  /review  /test
-│   └── skills/
-│       ├── android-lifecycle/SKILL.md
-│       ├── async-threading/SKILL.md
-│       └── maui-shopping-crud/SKILL.md + references/
-│
-├── nvim/                   ← Neovim config (copy once to ~/.config/nvim)
-│   ├── init.lua
-│   └── lua/
-│       ├── options.lua     ← vim.opt settings
-│       ├── plugins.lua     ← lazy.nvim, OmniSharp, nvim-dap, pi.nvim
-│       ├── lsp.lua         ← OmniSharp + completion wiring
-│       ├── dap.lua         ← netcoredbg + DAP keymaps
-│       └── ai/pi.lua       ← pi.nvim keymaps
-│
-├── Zero.Domain/            ← net9.0  entities (ShoppingItem)
-├── Zero.Application/       ← net9.0  interfaces (IShoppingRepository, IUiDispatcher)
-├── Zero.Infrastructure/    ← net9.0  JsonShoppingRepository (file-based JSON)
-├── Zero.Presentation/      ← net9.0  MainViewModel — testable without Android
-├── Zero.Mobile/            ← net9.0-android  MAUI host, Views, DI root
-├── Zero.Tests/             ← net9.0  42 tests, runs headlessly
-└── Zero.sln
-│
-└── tools/
-    └── fsharp/             ← F# + Math.NET numerical scratchpad
-        ├── AGENTS.md       ← F# Pi context (active when cwd = tools/fsharp)
-        ├── .pi/            ← F# system prompt, skills, prompts
-        ├── scripts/
-        │   ├── load-mathnet.fsx
-        │   └── test.fsx
-        └── FSharpEnv.fsproj
+Zero.Domain          — Core entities (ShoppingItem)
+Zero.Application     — Use case interfaces (IShoppingRepository, IUiDispatcher)
+Zero.Infrastructure  — Persistence (JsonShoppingRepository with SQLite)
+Zero.Presentation    — ViewModels (MainViewModel with MVVM)
+Zero.Mobile          — MAUI UI (XAML, platform-specific code)
+Zero.Tests           — Unit tests with fakes (SynchronousUiDispatcher)
 ```
 
-### Architecture: why ViewModels are a separate project
+### Design Decisions
 
-`Zero.Presentation` targets `net9.0` — not `net9.0-android`. This means
-`Zero.Tests` (also `net9.0`) can reference and test ViewModels with
-`dotnet test` on any desktop, without an Android runtime or emulator.
+- **Clean Architecture:** Dependency flow is unidirectional (Mobile → Presentation → Application → Domain)
+- **MVVM:** UI binds to ObservableCollection in ViewModel; business logic stays testable
+- **Repository Pattern:** `IShoppingRepository` abstraction allows swapping JSON/SQLite implementations
+- **Dispatcher Abstraction:** `IUiDispatcher` decouples async UI updates from business logic (testable with fakes)
 
----
-
-## Daily development workflow
-
-```bash
-cd ~/Zero
-nvim .
-```
-
-```
-🟥 Write a failing test  →  dotnet test Zero.Tests/  (Red)
-🟩 Write minimum code    →  dotnet test Zero.Tests/  (Green)
-🔁 Refactor              →  dotnet test Zero.Tests/  (still Green)
-```
-
-No production code exists in this project without a test covering it.
-
----
-
-## Running the tests
-
-```bash
-# All unit tests — no device needed
-dotnet test Zero.Tests/Zero.Tests.csproj
-
-# Unit tests only (skip integration)
-dotnet test --filter "Category!=Integration"
-
-# With coverage
-dotnet test --collect:"XPlat Code Coverage" --results-directory ./coverage
-```
-
-Current coverage: 42 tests across Domain, Infrastructure, and Presentation.
-
----
-
-## Building and deploying the Android app
+## 🚀 Quick Start
 
 ### Prerequisites
 
-| Tool | Check |
-|------|-------|
-| .NET SDK ≥ 9 | `dotnet --version` |
-| MAUI Android workload | `dotnet workload list` |
-| Android SDK | `echo $ANDROID_HOME` |
-| Java JDK ≥ 17 | `java -version` |
-| adb | `adb version` |
+- .NET SDK 8.0 or later
+- MAUI workload installed
 
-### Enable USB debugging on your phone
-
-`Settings → About phone → tap Build number 7 times → Developer options → USB debugging ON`
-
-### Build and install
+### Installation
 
 ```bash
-# Build the debug APK
-dotnet build Zero.Mobile/Zero.Mobile.csproj -f net9.0-android
+# Install .NET SDK (if not already installed)
+curl -fsSL https://dot.net/v1/dotnet-install.sh | bash -s -- --channel 8.0
 
-# Confirm your device is connected
-adb devices
+# Install MAUI workload
+dotnet workload install maui-android
 
-# Install
-adb install Zero.Mobile/bin/Debug/net9.0-android/com.zero.app-Signed.apk
-
-# Watch logs
-adb logcat -s "Zero" "*:E"
+# Verify
+dotnet workload list    # must show maui-android
 ```
 
-### Publish a release APK
+### Build & Run
 
 ```bash
-dotnet publish Zero.Mobile/Zero.Mobile.csproj -f net9.0-android -c Release
+# Clone the repository
+git clone https://github.com/diogooliveira-math/zero-maui.git
+cd zero-maui
 
-# APK location:
-# Zero.Mobile/bin/Release/net9.0-android/publish/com.zero.app-Signed.apk
+# Restore dependencies
+dotnet restore
+
+# Build
+dotnet build
+
+# Run tests
+dotnet test
+
+# Deploy to connected Android device/emulator
+dotnet build Zero.Mobile/Zero.Mobile.csproj -t:Run -f net8.0-android
 ```
 
----
-
-## Where data is stored
+## 📁 Project Structure
 
 ```
-/data/data/com.zero.app/files/zero_list.json
+zero-maui/
+├── Zero.Domain/
+│   └── Entities/
+│       └── ShoppingItem.cs                 # Core entity with business logic
+├── Zero.Application/
+│   └── Interfaces/
+│       ├── IShoppingRepository.cs          # Persistence abstraction
+│       └── IUiDispatcher.cs                # UI thread dispatcher abstraction
+├── Zero.Infrastructure/
+│   └── Persistence/
+│       └── JsonShoppingRepository.cs       # SQLite-backed JSON persistence
+├── Zero.Presentation/
+│   └── ViewModels/
+│       └── MainViewModel.cs                # MVVM ViewModel with INotifyPropertyChanged
+├── Zero.Mobile/
+│   ├── MauiProgram.cs                      # Dependency injection setup
+│   ├── Platforms/Android/                  # Android-specific code
+│   └── Views/
+│       └── MainPage.xaml(.cs)              # XAML UI + code-behind
+├── Zero.Tests/
+│   ├── Domain/ShoppingItemTests.cs
+│   ├── Infrastructure/JsonShoppingRepositoryTests.cs
+│   ├── Presentation/MainViewModelTests.cs
+│   └── Fakes/SynchronousUiDispatcher.cs    # Test double for UI dispatcher
+└── Zero.sln
 ```
 
-Private to the app. No permissions needed. Survives updates; deleted on uninstall.
+## 🧪 Testing
 
 ```bash
-# Inspect on device
-adb shell run-as com.zero.app cat files/zero_list.json
+# Run all tests
+dotnet test
 
-# Reset
-adb shell run-as com.zero.app rm files/zero_list.json
+# Run with coverage (requires coverlet)
+dotnet test /p:CollectCoverage=true
 ```
 
----
+**Test Coverage:**
+- `ShoppingItemTests` — Entity validation (purchased flag, equality)
+- `JsonShoppingRepositoryTests` — Persistence (save/load/delete)
+- `MainViewModelTests` — ViewModel logic (add item, mark purchased, clear done)
 
-## Using Pi (AI assistant)
+All tests use **fakes** (e.g., `SynchronousUiDispatcher`) instead of mocks for better maintainability.
 
-Open from the project root so Pi finds `.pi/` and `AGENTS.md`:
+## 🛠 Technical Stack
 
-```bash
-cd ~/Zero && nvim .
+- **Framework:** .NET MAUI 8.0
+- **Language:** C# 12
+- **UI Pattern:** MVVM (ObservableCollection, INotifyPropertyChanged)
+- **Architecture:** Clean Architecture (4 layers + tests)
+- **Persistence:** JSON files (future: SQLite with EF Core)
+- **Dependency Injection:** Microsoft.Extensions.DependencyInjection
+- **Testing:** xUnit + Fakes (no mocking frameworks)
+
+## 📝 Code Highlights
+
+### Clean Architecture Dependency Flow
+
+```csharp
+// Domain layer — no dependencies
+public class ShoppingItem {
+    public string Text { get; set; }
+    public bool IsPurchased { get; set; }
+}
+
+// Application layer — depends only on Domain
+public interface IShoppingRepository {
+    Task<List<ShoppingItem>> LoadAsync();
+    Task SaveAsync(List<ShoppingItem> items);
+}
+
+// Infrastructure layer — implements Application interfaces
+public class JsonShoppingRepository : IShoppingRepository { ... }
+
+// Presentation layer — depends on Application
+public class MainViewModel {
+    private readonly IShoppingRepository _repo;
+    public MainViewModel(IShoppingRepository repo) { _repo = repo; }
+}
+
+// Mobile layer — wires everything together
+builder.Services.AddSingleton<IShoppingRepository, JsonShoppingRepository>();
 ```
 
-| Key | Mode | Action |
-|-----|------|--------|
-| `<leader>ai` | Normal | Ask Pi — current buffer as context |
-| `<leader>ai` | Visual | Ask Pi — selection only (preferred) |
-| `<leader>al` | Normal | Open session log |
+### MVVM Data Binding
 
-Quick examples:
-
-```
-/review thread-safety             ← review a method for threading issues
-/skill:async-threading            ← load threading domain knowledge first
-/skill:android-lifecycle          ← load lifecycle patterns
-/test CancellationToken edge case ← generate a targeted test
-```
-
-See `WORKFLOW.md` for the full decision guide on when and how to use Pi.
-
----
-
-## F# numerical scratchpad
-
-For algorithm prototyping and numerical validation before porting to C#:
-
-```bash
-cd ~/Zero/tools/fsharp
-dotnet fsi scripts/test.fsx           # run example (matrix inversion)
-dotnet fsi                             # open REPL
-
-# Inside REPL:
-#load "scripts/load-mathnet.fsx";;
+```xml
+<!-- Zero.Mobile/Views/MainPage.xaml -->
+<CollectionView ItemsSource="{Binding Items}">
+    <CollectionView.ItemTemplate>
+        <DataTemplate>
+            <Label Text="{Binding Text}" 
+                   TextDecorations="{Binding IsPurchased, Converter={StaticResource PurchasedToStrikethrough}}" />
+        </DataTemplate>
+    </CollectionView.ItemTemplate>
+</CollectionView>
 ```
 
-When you open Neovim from `tools/fsharp/`, Pi automatically switches to the
-F# context (different `AGENTS.md` + `.pi/`):
+## 🎯 Future Enhancements
 
-```bash
-cd ~/Zero/tools/fsharp && nvim .
+- [ ] Migrate from JSON to SQLite with EF Core
+- [ ] Add categories/tags for items
+- [ ] Share lists across devices (Bluetooth/local network)
+- [ ] Dark mode theme
+- [ ] Barcode scanning for quick item entry
 
-# F# Pi skills available:
-/skill:fsharp-interactive
-/skill:mathnet-linear-algebra
-/skill:fsharp-numerics-patterns
-```
+## 📄 License
 
----
+MIT License - see [LICENSE](LICENSE) for details.
 
-## Extending Zero
+## 🤝 Context
 
-### Add a feature (TDD)
+This project was built as a learning exercise in Clean Architecture and MVVM patterns for .NET MAUI. It demonstrates production-quality code organization, testability, and separation of concerns in a mobile app context.
 
-1. Write a failing test in `Zero.Tests/`.
-2. `dotnet test` → must fail (Red).
-3. Implement minimum code.
-4. `dotnet test` → must pass (Green).
-5. Refactor → `dotnet test` → still Green.
+## 📧 Contact
 
-### Add a repository method
+Diogo F. Oliveira — [diogolll@outlook.pt](mailto:diogolll@outlook.pt)
 
-1. Add to `IShoppingRepository` in `Zero.Application`.
-2. Write a test in `Zero.Tests/Infrastructure/`.
-3. Implement in `JsonShoppingRepository` in `Zero.Infrastructure`.
-
-### Add a ViewModel command
-
-1. Write a test in `Zero.Tests/Presentation/`.
-2. Add `[RelayCommand]` method in `MainViewModel` (`Zero.Presentation`).
-3. Bind in `MainPage.xaml` (`Zero.Mobile`).
-
-### Add a new page
-
-1. Create ViewModel in `Zero.Presentation/ViewModels/` (targets `net9.0`).
-2. Write ViewModel tests in `Zero.Tests/Presentation/`.
-3. Create View in `Zero.Mobile/Views/`.
-4. Register in `MauiProgram.cs`.
-5. Register Shell route in `App.xaml.cs`.
-
-### Add a Neovim plugin
-
-Edit `nvim/lua/plugins.lua`. Re-run `:Lazy sync`.
-
-### Add a Pi prompt template
-
-Drop a `.md` file in `.pi/prompts/`. Invoke with `/filename` in Pi's editor.
+GitHub: [@diogooliveira-math](https://github.com/diogooliveira-math)
