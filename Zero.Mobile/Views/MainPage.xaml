@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    MainPage — the single screen of the Zero app.
+
+    Binding context: Zero.Presentation.ViewModels.MainViewModel
+    (set in code-behind constructor via DI)
+
+    Layout:
+      Row 0 — Header: "Zero" title + "Clear done" button
+      Row 1 — CollectionView: the shopping list
+      Row 2 — Add-item row: Entry + "Add" button
+
+    The ActivityIndicator overlays the whole page while IsBusy = true.
+
+    Tap a row  → toggle purchased (strikethrough via DataTrigger)
+    Tap "✕"   → delete item
+    Tap "Add" or press Return on the Entry → AddItemCommand
+-->
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:vm="clr-namespace:Zero.Presentation.ViewModels;assembly=Zero.Presentation"
+    xmlns:entities="clr-namespace:Zero.Domain.Entities;assembly=Zero.Domain"
+    x:Class="Zero.Mobile.Views.MainPage"
+    x:DataType="vm:MainViewModel"
+    Title="Zero">
+
+    <!-- Outer Grid: stacks the content and the busy overlay on top of each other. -->
+    <Grid>
+
+        <!-- ── Content ─────────────────────────────────────────────────── -->
+        <Grid RowDefinitions="Auto,*,Auto">
+
+            <!-- Header row -->
+            <Grid Grid.Row="0"
+                  ColumnDefinitions="*,Auto"
+                  Padding="20,16,16,8">
+
+                <Label
+                    Text="Zero"
+                    FontSize="28"
+                    FontAttributes="Bold"
+                    VerticalOptions="Center" />
+
+                <Button
+                    Grid.Column="1"
+                    Text="Clear done"
+                    Command="{Binding ClearPurchasedCommand}"
+                    BackgroundColor="Transparent"
+                    TextColor="#6B7280"
+                    FontSize="14"
+                    Padding="8,0" />
+            </Grid>
+
+            <!-- Shopping list -->
+            <CollectionView
+                Grid.Row="1"
+                ItemsSource="{Binding Items}">
+
+                <CollectionView.EmptyView>
+                    <Label
+                        Text="Add your first item below."
+                        TextColor="#9CA3AF"
+                        HorizontalOptions="Center"
+                        VerticalOptions="Center"
+                        Margin="0,80" />
+                </CollectionView.EmptyView>
+
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="entities:ShoppingItem">
+                        <Grid
+                            ColumnDefinitions="*,48"
+                            Padding="20,12">
+
+                            <!--
+                                Tapping the row calls OnRowTapped in code-behind,
+                                which executes TogglePurchasedCommand with this item.
+                            -->
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnRowTapped" />
+                            </Grid.GestureRecognizers>
+
+                            <!--
+                                DataTrigger reacts to IsPurchased via INotifyPropertyChanged
+                                on ShoppingItem — no full list reload is needed on toggle.
+                            -->
+                            <Label
+                                Grid.Column="0"
+                                Text="{Binding Name}"
+                                FontSize="17"
+                                VerticalOptions="Center">
+                                <Label.Triggers>
+                                    <DataTrigger
+                                        TargetType="Label"
+                                        Binding="{Binding IsPurchased}"
+                                        Value="True">
+                                        <Setter Property="TextDecorations" Value="Strikethrough" />
+                                        <Setter Property="TextColor"       Value="#9CA3AF" />
+                                    </DataTrigger>
+                                </Label.Triggers>
+                            </Label>
+
+                            <Button
+                                Grid.Column="1"
+                                Text="✕"
+                                Clicked="OnDeleteClicked"
+                                BackgroundColor="Transparent"
+                                TextColor="#EF4444"
+                                FontSize="16"
+                                Padding="0"
+                                WidthRequest="44"
+                                HeightRequest="44"
+                                HorizontalOptions="Center"
+                                VerticalOptions="Center" />
+                        </Grid>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+
+            <!-- Add-item row -->
+            <Grid
+                Grid.Row="2"
+                ColumnDefinitions="*,Auto"
+                ColumnSpacing="10"
+                Padding="20,12,20,24">
+
+                <Entry
+                    Grid.Column="0"
+                    Placeholder="Add an item…"
+                    Text="{Binding NewItemName}"
+                    ReturnCommand="{Binding AddItemCommand}"
+                    FontSize="17"
+                    ClearButtonVisibility="WhileEditing" />
+
+                <Button
+                    Grid.Column="1"
+                    Text="Add"
+                    Command="{Binding AddItemCommand}"
+                    BackgroundColor="#2563EB"
+                    TextColor="White"
+                    CornerRadius="10"
+                    Padding="20,0"
+                    HeightRequest="48" />
+            </Grid>
+        </Grid>
+
+        <!-- ── Busy overlay ─────────────────────────────────────────────── -->
+        <ActivityIndicator
+            IsRunning="{Binding IsBusy}"
+            IsVisible="{Binding IsBusy}"
+            HorizontalOptions="Center"
+            VerticalOptions="Center"
+            Color="#2563EB" />
+
+    </Grid>
+</ContentPage>

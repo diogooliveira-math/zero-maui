@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--
+      Presentation layer: ViewModels only.
+      CRITICAL: Targets net9.0 — NOT net9.0-android.
+      This makes ViewModels testable from Zero.Tests without the Android runtime.
+      INVARIANT: No Android.* or Java.* imports allowed here.
+    -->
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>12</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--
+      CommunityToolkit.Mvvm is a pure .NET package — works headlessly in tests.
+      Provides [ObservableProperty], [RelayCommand], ObservableObject.
+    -->
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Zero.Application\Zero.Application.csproj" />
+  </ItemGroup>
+
+</Project>

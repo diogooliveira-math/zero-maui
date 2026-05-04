@@ -1,0 +1,68 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--
+      Mobile layer: the MAUI application host.
+      Targets net10.0-android only (Android-first per project brief).
+      This is the composition root — all DI registration lives in MauiProgram.cs.
+      INVARIANT: ViewModels live in Zero.Presentation (net9.0), not here.
+    -->
+    <TargetFrameworks>net10.0-android</TargetFrameworks>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Zero.Mobile</RootNamespace>
+    <UseMaui>true</UseMaui>
+    <SingleProject>true</SingleProject>
+    <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>13</LangVersion>
+
+    <!-- App identity -->
+    <ApplicationTitle>Zero</ApplicationTitle>
+    <ApplicationId>com.zero.app</ApplicationId>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+
+    <!--
+      Minimum Android API 26 (Android 8.0 Oreo).
+      Matches SupportedOSPlatformVersion below.
+    -->
+    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">26.0</SupportedOSPlatformVersion>
+
+    <!--
+      Force APK output (not AAB) so the file can be sideloaded directly
+      onto a physical device with `adb install`.
+      Switch to aab for Google Play Store submissions.
+    -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- App icon: background SVG + foreground SVG composited by the MAUI build. -->
+    <MauiIcon Include="Resources/AppIcon/appicon.svg"
+              ForegroundFile="Resources/AppIcon/appiconfg.svg"
+              Color="#2563EB" />
+
+    <!-- Splash screen displayed during cold start. -->
+    <MauiSplashScreen Include="Resources/Splash/splash.svg"
+                      Color="#2563EB"
+                      BaseSize="128,128" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      $(MauiVersion) is resolved by the MAUI workload — no need to hard-code a version.
+      Run `dotnet workload install maui-android` if this property is unresolved.
+    -->
+    <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      Zero.Infrastructure brings Zero.Application and Zero.Domain transitively.
+      Zero.Presentation brings ViewModels (CommunityToolkit.Mvvm) transitively.
+    -->
+    <ProjectReference Include="..\Zero.Infrastructure\Zero.Infrastructure.csproj" />
+    <ProjectReference Include="..\Zero.Presentation\Zero.Presentation.csproj"     />
+  </ItemGroup>
+
+</Project>

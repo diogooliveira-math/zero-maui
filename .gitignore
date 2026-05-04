@@ -1,0 +1,34 @@
+# Build outputs
+bin/
+obj/
+*.user
+*.suo
+
+# MAUI Android
+*.apk
+*.aab
+
+# .NET
+*.dll
+*.pdb
+*.cache
+project.lock.json
+
+# IDE
+.vs/
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Neovim (editor config is included, but state is not)
+nvim/.netrwhist
+nvim/plugin/

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--
+      Infrastructure layer: implements Application interfaces.
+      Allowed: file I/O, JSON serialisation, platform adapters.
+      References Application (and transitively Domain).
+      System.Text.Json is in-box — no extra NuGet package needed.
+    -->
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>12</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Zero.Application\Zero.Application.csproj" />
+  </ItemGroup>
+
+</Project>
